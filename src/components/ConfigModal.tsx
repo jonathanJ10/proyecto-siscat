@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Save, Settings, Mail, Phone, Key, CheckCircle, Info } from 'lucide-react';
+import { X, Save, Settings, Mail, Phone, Key, CheckCircle, Info, AlertCircle } from 'lucide-react';
 import { CompanyConfig } from '../types';
+import { formatWhatsAppPhone, isValidWeb3FormsKey } from '../lib/phone';
 
 interface ConfigModalProps {
   isOpen: boolean;
@@ -17,35 +18,63 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
 }) => {
   const [formData, setFormData] = useState<CompanyConfig>({ ...config });
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [validationError, setValidationError] = useState('');
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const prevOpenRef = useRef(false);
 
   useEffect(() => {
-    if (isOpen) {
+    // Only reset form state when transitioning from closed -> open
+    if (isOpen && !prevOpenRef.current) {
       setFormData({ ...config });
       setSavedSuccess(false);
-    } else if (closeTimerRef.current) {
+      setValidationError('');
+    }
+    if (!isOpen && closeTimerRef.current) {
       clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
     }
+    prevOpenRef.current = isOpen;
+  }, [isOpen, config]);
+
+  useEffect(() => {
     return () => {
       if (closeTimerRef.current) {
         clearTimeout(closeTimerRef.current);
         closeTimerRef.current = null;
       }
     };
-  }, [isOpen, config]);
+  }, []);
 
   if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (savedSuccess) return;
-    onSaveConfig(formData);
+
+    const normalized: CompanyConfig = {
+      ...formData,
+      emailSistemas: formData.emailSistemas.trim(),
+      emailCatastral: formData.emailCatastral.trim(),
+      emailContabilidad: formData.emailContabilidad.trim(),
+      phoneSistemas: formatWhatsAppPhone(formData.phoneSistemas),
+      phoneCatastral: formatWhatsAppPhone(formData.phoneCatastral),
+      phoneContabilidad: formatWhatsAppPhone(formData.phoneContabilidad),
+      web3FormsKey: (formData.web3FormsKey || '').trim(),
+    };
+
+    if (!normalized.phoneSistemas || !normalized.phoneCatastral || !normalized.phoneContabilidad) {
+      setValidationError('Por favor ingresa números de WhatsApp válidos (solo dígitos, ej. 573197496819).');
+      return;
+    }
+
+    setValidationError('');
+    setFormData(normalized);
+    onSaveConfig(normalized);
     setSavedSuccess(true);
     closeTimerRef.current = setTimeout(() => {
       setSavedSuccess(false);
       onClose();
-    }, 1200);
+    }, 1000);
   };
 
   return (
@@ -231,9 +260,22 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
               />
             </div>
             <p className="text-[11px] text-slate-400 mt-1">
-              Opcional: Si lo dejas vacío, el sistema generará el recibo digital con botón para reenviar por WhatsApp y copia al correo de forma asistida.
+              Opcional: Si lo dejas vacío, el sistema enviará directamente al correo de cada socio mediante FormSubmit.
             </p>
+            {formData.web3FormsKey?.trim() && !isValidWeb3FormsKey(formData.web3FormsKey) && (
+              <p className="text-[11px] text-amber-600 font-medium mt-1 flex items-center gap-1">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>La clave ingresada no tiene formato UUID válido de Web3Forms; se usará envío directo al correo configurado de cada socio.</span>
+              </p>
+            )}
           </div>
+
+          {validationError && (
+            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+              <span>{validationError}</span>
+            </div>
+          )}
 
           {/* Action buttons */}
           <div className="flex items-center justify-between pt-2">

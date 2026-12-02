@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { PartnerRole, CompanyConfig } from '../types';
 import { PARTNERS } from '../data/partners';
+import { formatWhatsAppPhone } from '../lib/phone';
 
 interface PartnerModulesProps {
   activeRole: PartnerRole;
@@ -30,11 +31,13 @@ export const PartnerModules: React.FC<PartnerModulesProps> = ({
   };
 
   const getPartnerPhone = (id: PartnerRole) => {
-    switch(id) {
-      case 'sistemas': return config.phoneSistemas;
-      case 'catastral': return config.phoneCatastral;
-      case 'contabilidad': return config.phoneContabilidad;
-    }
+    const raw =
+      id === 'sistemas'
+        ? config.phoneSistemas
+        : id === 'catastral'
+          ? config.phoneCatastral
+          : config.phoneContabilidad;
+    return formatWhatsAppPhone(raw);
   };
 
   return (

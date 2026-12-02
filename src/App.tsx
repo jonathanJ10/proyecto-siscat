@@ -11,6 +11,7 @@ import { ConfigModal } from './components/ConfigModal';
 import { LoginModal, clearAdminSession } from './components/LoginModal';
 import { PartnerRole, CompanyConfig } from './types';
 import { DEFAULT_CONFIG } from './data/partners';
+import { formatWhatsAppPhone } from './lib/phone';
 
 export default function App() {
   const [activeRole, setActiveRole] = useState<PartnerRole>('sistemas');
@@ -19,11 +20,11 @@ export default function App() {
   const [isConfigOpen, setIsConfigOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
 
-  // Load config from localStorage if available
+  // Load config from localStorage if available (merged with defaults)
   const [config, setConfig] = useState<CompanyConfig>(() => {
     try {
       const saved = localStorage.getItem('siscat_config');
-      if (saved) return JSON.parse(saved);
+      if (saved) return { ...DEFAULT_CONFIG, ...JSON.parse(saved) };
     } catch (_) {}
     return DEFAULT_CONFIG;
   });
@@ -54,8 +55,15 @@ export default function App() {
   };
 
   const handleOpenWhatsApp = () => {
+    const activePhone =
+      activeRole === 'sistemas'
+        ? config.phoneSistemas
+        : activeRole === 'catastral'
+          ? config.phoneCatastral
+          : config.phoneContabilidad;
+    const targetPhone = formatWhatsAppPhone(activePhone || config.generalPhone);
     const text = encodeURIComponent('Hola SISCAT, deseo comunicarme con un especialista para consultar servicios de consultoría e ingeniería.');
-    window.open(`https://wa.me/${config.generalPhone}?text=${text}`, '_blank');
+    window.open(`https://wa.me/${targetPhone}?text=${text}`, '_blank');
   };
 
   // Ensure no residual admin session stays open across reloads

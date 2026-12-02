@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  X, Send, CheckCircle2, MessageSquare, Mail, Phone, 
-  Building2, User, MapPin, AlertCircle, Laptop, Compass, 
-  FileSpreadsheet, ArrowRight, Printer, Copy, Check
+  X, Send, CheckCircle2, MessageSquare, Mail,
+  AlertCircle, Laptop, Compass, 
+  FileSpreadsheet, Copy, Check
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { PartnerRole, CompanyConfig, QuoteFormData } from '../types';
 import { PARTNERS } from '../data/partners';
+import { formatWhatsAppPhone, isValidWeb3FormsKey } from '../lib/phone';
 
 interface QuotationModalProps {
   isOpen: boolean;
@@ -14,6 +15,8 @@ interface QuotationModalProps {
   initialRole?: PartnerRole;
   config: CompanyConfig;
 }
+
+type EmailStatus = 'idle' | 'sent' | 'needs_activation' | 'error';
 
 export const QuotationModal: React.FC<QuotationModalProps> = ({
   isOpen,
@@ -24,6 +27,8 @@ export const QuotationModal: React.FC<QuotationModalProps> = ({
   const [selectedRole, setSelectedRole] = useState<PartnerRole>(initialRole);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedData, setSubmittedData] = useState<QuoteFormData | null>(null);
+  const [emailStatus, setEmailStatus] = useState<EmailStatus>('idle');
+  const [emailNotice, setEmailNotice] = useState('');
   const [copied, setCopied] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -47,12 +52,18 @@ export const QuotationModal: React.FC<QuotationModalProps> = ({
   });
 
   useEffect(() => {
-    if (initialRole) {
-      setSelectedRole(initialRole);
+    if (isOpen) {
+      const role = initialRole || 'sistemas';
+      setSelectedRole(role);
+      setSubmittedData(null);
+      setEmailStatus('idle');
+      setEmailNotice('');
+      setErrorMessage('');
+      setIsSubmitting(false);
       setFormData(prev => ({
         ...prev,
-        partnerId: initialRole,
-        serviceType: PARTNERS.find(p => p.id === initialRole)?.quoteOptions.serviceTypes[0] || '',
+        partnerId: role,
+        serviceType: PARTNERS.find(p => p.id === role)?.quoteOptions.serviceTypes[0] || '',
       }));
     }
   }, [initialRole, isOpen]);
@@ -63,18 +74,20 @@ export const QuotationModal: React.FC<QuotationModalProps> = ({
 
   const getRecipientEmail = () => {
     switch (selectedRole) {
-      case 'sistemas': return config.emailSistemas;
-      case 'catastral': return config.emailCatastral;
-      case 'contabilidad': return config.emailContabilidad;
+      case 'sistemas': return config.emailSistemas.trim();
+      case 'catastral': return config.emailCatastral.trim();
+      case 'contabilidad': return config.emailContabilidad.trim();
     }
   };
 
   const getRecipientPhone = () => {
-    switch (selectedRole) {
-      case 'sistemas': return config.phoneSistemas;
-      case 'catastral': return config.phoneCatastral;
-      case 'contabilidad': return config.phoneContabilidad;
-    }
+    const raw =
+      selectedRole === 'sistemas'
+        ? config.phoneSistemas
+        : selectedRole === 'catastral'
+          ? config.phoneCatastral
+          : config.phoneContabilidad;
+    return formatWhatsAppPhone(raw);
   };
 
   const handleRoleChange = (role: PartnerRole) => {
@@ -86,17 +99,9 @@ export const QuotationModal: React.FC<QuotationModalProps> = ({
     }));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    setErrorMessage('');
-
-    const recipient = getRecipientEmail();
-
-    try {
-      // 1. Prepare structured email payload
-      const emailSubject = `Nueva Cotización SISCAT - [${currentPartner.profession.toUpperCase()}] - ${formData.clientName}`;
-      const emailBody = `
+  const buildEmailSummary = (data: QuoteFormData, recipient: string) => {
+    const emailSubject = `Nueva Cotización SISCAT - [${currentPartner.profession.toUpperCase()}] - ${data.clientName}`;
+    const emailBody = `
 =============================================
 SOLICITUD DE COTIZACIÓN - SISCAT
 MÓDULO: ${currentPartner.profession.toUpperCase()}
@@ -104,39 +109,81 @@ DESTINATARIO: ${recipient}
 =============================================
 
 DATOS DEL CLIENTE:
-- Nombre: ${formData.clientName}
-- Empresa / Entidad: ${formData.companyName || 'No especificada'}
-- Ciudad / Municipio: ${formData.city}, ${formData.department}
-- Correo Electrónico: ${formData.email}
-- Teléfono / WhatsApp: ${formData.phone}
+- Nombre: ${data.clientName}
+- Empresa / Entidad: ${data.companyName || 'No especificada'}
+- Ciudad / Municipio: ${data.city}, ${data.department}
+- Correo Electrónico: ${data.email}
+- Teléfono / WhatsApp: ${data.phone}
 
 DETALLES DEL SERVICIO:
-- Servicio Solicitado: ${formData.serviceType}
-- Urgencia: ${formData.urgency.toUpperCase()}
-${formData.subscriberCount ? `- Cantidad de Suscriptores / Usuarios: ${formData.subscriberCount}\n` : ''}
-${formData.propertyType ? `- Tipo de Predio / Objeto: ${formData.propertyType}\n` : ''}
-${formData.providerType ? `- Tipo de Prestador: ${formData.providerType}\n` : ''}
-
+- Servicio Solicitado: ${data.serviceType}
+- Urgencia: ${data.urgency.toUpperCase()}
+${data.subscriberCount ? `- Cantidad de Suscriptores / Usuarios: ${data.subscriberCount}\n` : ''}${data.propertyType ? `- Tipo de Predio / Objeto: ${data.propertyType}\n` : ''}${data.propertyArea ? `- Área / Dimensión: ${data.propertyArea}\n` : ''}${data.providerType ? `- Tipo de Prestador: ${data.providerType}\n` : ''}
 DESCRIPCIÓN DE LA NECESIDAD:
-${formData.specificRequirements}
+${data.specificRequirements}
 
-${formData.notes ? `NOTAS ADICIONALES:\n${formData.notes}\n` : ''}
-=============================================
-Enviado desde el Portal Web Oficial SISCAT (siscat.com.co)
-      `.trim();
+${data.notes ? `NOTAS ADICIONALES:\n${data.notes}\n` : ''}=============================================
+Enviado desde el Portal Web Oficial SISCAT
+    `.trim();
+    return { emailSubject, emailBody };
+  };
 
-      // Automatic free email dispatch (Web3Forms if key present, otherwise FormSubmit.co)
-      let sentSuccessfully = false;
-      try {
-        if (config.web3FormsKey) {
+  const sendViaFormSubmit = async (recipient: string, emailSubject: string, data: QuoteFormData) => {
+    const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(recipient)}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify({
+        _subject: emailSubject,
+        _replyto: data.email,
+        _template: 'table',
+        _captcha: 'false',
+        Especialidad: currentPartner.profession,
+        Socio_Destinatario: recipient,
+        Cliente: data.clientName,
+        Empresa: data.companyName || 'Particular',
+        Telefono_WhatsApp: data.phone,
+        Correo_Cliente: data.email,
+        Ubicacion: `${data.city}, ${data.department}`,
+        Servicio_Solicitado: data.serviceType,
+        Urgencia: data.urgency.toUpperCase(),
+        Detalles: data.specificRequirements,
+        Suscriptores_o_Alcance: data.subscriberCount || data.propertyType || data.providerType || 'N/A',
+        Dimension_o_Area: data.propertyArea || 'N/A',
+      }),
+    });
+    const json = await res.json();
+    const ok = json.success === 'true' || json.success === true;
+    return { ok, message: String(json.message || '') };
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setErrorMessage('');
+    setEmailStatus('idle');
+    setEmailNotice('');
+
+    const recipient = getRecipientEmail();
+    const { emailSubject, emailBody } = buildEmailSummary(formData, recipient);
+
+    try {
+      let status: EmailStatus = 'error';
+      let notice = '';
+
+      // Use Web3Forms only when a valid UUID access key is configured; otherwise use FormSubmit directly to the configured partner email
+      if (isValidWeb3FormsKey(config.web3FormsKey)) {
+        try {
           const res = await fetch('https://api.web3forms.com/submit', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'Accept': 'application/json'
+              'Accept': 'application/json',
             },
             body: JSON.stringify({
-              access_key: config.web3FormsKey,
+              access_key: config.web3FormsKey!.trim(),
               subject: emailSubject,
               from_name: `SISCAT Cotizaciones - ${formData.clientName}`,
               to_email: recipient,
@@ -144,59 +191,50 @@ Enviado desde el Portal Web Oficial SISCAT (siscat.com.co)
               message: emailBody,
               ...formData,
               modulo_profesional: currentPartner.profession,
-              destinatario_profesional: recipient
-            })
+              destinatario_profesional: recipient,
+            }),
           });
           const json = await res.json();
-          if (json.success) sentSuccessfully = true;
-        } else {
-          // Zero-config free direct delivery via FormSubmit
-          const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(recipient)}`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json'
-            },
-            body: JSON.stringify({
-              _subject: emailSubject,
-              _replyto: formData.email,
-              _template: 'table',
-              Especialidad: currentPartner.profession,
-              Socio_Destinatario: recipient,
-              Cliente: formData.clientName,
-              Empresa: formData.companyName || 'Particular',
-              Telefono_WhatsApp: formData.phone,
-              Correo_Cliente: formData.email,
-              Ubicacion: `${formData.city}, ${formData.department}`,
-              Servicio_Solicitado: formData.serviceType,
-              Urgencia: formData.urgency.toUpperCase(),
-              Detalles: formData.specificRequirements,
-              Suscriptores_o_Alcance: formData.subscriberCount || formData.propertyType || formData.providerType || 'N/A',
-              Dimension_o_Area: formData.propertyArea || 'N/A'
-            })
-          });
-          const json = await res.json();
-          if (json.success === 'true' || json.success === true) sentSuccessfully = true;
+          if (res.ok && json.success) {
+            status = 'sent';
+          }
+        } catch (err) {
+          console.warn('Web3Forms dispatch error, falling back to FormSubmit:', err);
         }
-      } catch (err) {
-        console.warn('Email dispatch notice:', err);
       }
 
-      // Simulate completion & trigger confetti
-      setTimeout(() => {
-        setIsSubmitting(false);
-        setSubmittedData({ ...formData });
-
+      if (status !== 'sent') {
         try {
-          confetti({
-            particleCount: 80,
-            spread: 70,
-            origin: { y: 0.6 }
-          });
-        } catch (_) {}
-      }, 700);
+          const fsResult = await sendViaFormSubmit(recipient, emailSubject, formData);
+          if (fsResult.ok) {
+            status = 'sent';
+          } else if (fsResult.message.toLowerCase().includes('activat')) {
+            status = 'needs_activation';
+            notice = `El correo ${recipient} requiere una activación única en FormSubmit: revisa su bandeja de entrada (o spam) y haz clic en "Activate Form".`;
+          } else {
+            status = 'error';
+            notice = fsResult.message || 'No se pudo confirmar el envío automático del correo.';
+          }
+        } catch (err) {
+          console.warn('FormSubmit dispatch error:', err);
+          status = 'error';
+          notice = 'No fue posible conectar con el servidor de correo automático.';
+        }
+      }
 
-    } catch (err: any) {
+      setIsSubmitting(false);
+      setEmailStatus(status);
+      setEmailNotice(notice);
+      setSubmittedData({ ...formData });
+
+      try {
+        confetti({
+          particleCount: 80,
+          spread: 70,
+          origin: { y: 0.6 },
+        });
+      } catch (_) {}
+    } catch (_) {
       setIsSubmitting(false);
       setErrorMessage('Ocurrió un error al procesar la cotización. Por favor intenta de nuevo o contáctanos por WhatsApp.');
     }
@@ -204,7 +242,27 @@ Enviado desde el Portal Web Oficial SISCAT (siscat.com.co)
 
   const getWhatsAppMessage = () => {
     if (!submittedData) return '';
-    return `Hola ${currentPartner.partnerName}, acabo de generar una solicitud de cotización en SISCAT:%0A%0A*Cliente:* ${submittedData.clientName}%0A*Empresa:* ${submittedData.companyName || 'N/A'}%0A*Municipio:* ${submittedData.city}%0A*Servicio:* ${submittedData.serviceType}%0A*Detalles:* ${submittedData.specificRequirements}%0A%0A*Correo:* ${submittedData.email}%0A*Tel:* ${submittedData.phone}`;
+    const message = [
+      `Hola ${currentPartner.partnerName}, acabo de generar una solicitud de cotización en SISCAT:`,
+      '',
+      `*Especialidad:* ${currentPartner.profession}`,
+      `*Cliente:* ${submittedData.clientName}`,
+      `*Empresa:* ${submittedData.companyName || 'N/A'}`,
+      `*Municipio:* ${submittedData.city}, ${submittedData.department}`,
+      `*Servicio:* ${submittedData.serviceType}`,
+      `*Detalles:* ${submittedData.specificRequirements}`,
+      '',
+      `*Correo:* ${submittedData.email}`,
+      `*Tel:* ${submittedData.phone}`,
+    ].join('\n');
+    return encodeURIComponent(message);
+  };
+
+  const getMailtoHref = () => {
+    if (!submittedData) return '#';
+    const recipient = getRecipientEmail();
+    const { emailSubject, emailBody } = buildEmailSummary(submittedData, recipient);
+    return `mailto:${encodeURIComponent(recipient)}?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`;
   };
 
   const copySummaryToClipboard = () => {
@@ -252,13 +310,43 @@ Enviado desde el Portal Web Oficial SISCAT (siscat.com.co)
                 <CheckCircle2 className="w-10 h-10" />
               </div>
               <h4 className="text-2xl font-extrabold text-slate-900 mb-2">
-                ¡Solicitud Registrada con Éxito!
+                {emailStatus === 'sent'
+                  ? '¡Cotización Enviada con Éxito!'
+                  : '¡Solicitud Registrada!'}
               </h4>
               <p className="text-sm text-slate-600">
-                Tu cotización ha sido enrutada al especialista a cargo:{' '}
-                <strong className="text-slate-900">{getRecipientEmail()}</strong>.
+                {emailStatus === 'sent' ? (
+                  <>
+                    Tu cotización fue enviada por correo al especialista a cargo:{' '}
+                    <strong className="text-slate-900">{getRecipientEmail()}</strong>.
+                  </>
+                ) : (
+                  <>
+                    Especialista asignado:{' '}
+                    <strong className="text-slate-900">{getRecipientEmail()}</strong>{' '}
+                    (+{getRecipientPhone()}).
+                  </>
+                )}
               </p>
             </div>
+
+            {emailStatus !== 'sent' && emailNotice && (
+              <div className={`p-3.5 rounded-2xl border text-xs flex items-start gap-2.5 ${
+                emailStatus === 'needs_activation'
+                  ? 'bg-amber-50 border-amber-200 text-amber-900'
+                  : 'bg-red-50 border-red-200 text-red-800'
+              }`}>
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <p className="font-semibold">
+                    {emailStatus === 'needs_activation'
+                      ? 'Activación requerida para este nuevo correo'
+                      : 'Aviso de envío automático de correo'}
+                  </p>
+                  <p>{emailNotice}</p>
+                </div>
+              </div>
+            )}
 
             {/* Structured Receipt Card */}
             <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200 text-sm space-y-3">
@@ -302,15 +390,26 @@ Enviado desde el Portal Web Oficial SISCAT (siscat.com.co)
                 href={`https://wa.me/${getRecipientPhone()}?text=${getWhatsAppMessage()}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full sm:w-1/2 flex items-center justify-center gap-2 py-3 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow-md shadow-emerald-600/20 transition text-sm text-center"
+                className="w-full sm:flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow-md shadow-emerald-600/20 transition text-sm text-center"
               >
                 <MessageSquare className="w-4 h-4" />
                 <span>Confirmar por WhatsApp</span>
               </a>
 
+              {emailStatus !== 'sent' && (
+                <a
+                  href={getMailtoHref()}
+                  className="w-full sm:flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl shadow-md shadow-blue-600/20 transition text-sm text-center"
+                >
+                  <Mail className="w-4 h-4" />
+                  <span>Enviar por Correo</span>
+                </a>
+              )}
+
               <button
+                type="button"
                 onClick={copySummaryToClipboard}
-                className="w-full sm:w-1/2 flex items-center justify-center gap-2 py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl border border-slate-200 transition text-sm"
+                className="w-full sm:flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl border border-slate-200 transition text-sm"
               >
                 {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
                 <span>{copied ? 'Copiado al Portapapeles' : 'Copiar Resumen'}</span>

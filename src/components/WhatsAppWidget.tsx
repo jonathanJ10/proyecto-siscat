@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { MessageSquare, X, Laptop, Compass, FileSpreadsheet, PhoneCall, ChevronRight } from 'lucide-react';
 import { CompanyConfig } from '../types';
+import { formatWhatsAppPhone } from '../lib/phone';
 
 interface WhatsAppWidgetProps {
   config: CompanyConfig;
@@ -13,7 +14,7 @@ export const WhatsAppWidget: React.FC<WhatsAppWidgetProps> = ({ config }) => {
     {
       role: 'Ingeniero de Sistemas',
       subtitle: 'Software AQUARIUS, PDA & TI',
-      phone: config.phoneSistemas,
+      phone: formatWhatsAppPhone(config.phoneSistemas),
       message: 'Hola Ing. de Sistemas SISCAT, deseo consultar y cotizar soluciones de software/tecnología.',
       color: 'blue',
       icon: <Laptop className="w-4 h-4 text-blue-600" />,
@@ -22,7 +23,7 @@ export const WhatsAppWidget: React.FC<WhatsAppWidgetProps> = ({ config }) => {
     {
       role: 'Ingeniero Catastral',
       subtitle: 'Tarifas CRA, Avalúos & Redes',
-      phone: config.phoneCatastral,
+      phone: formatWhatsAppPhone(config.phoneCatastral),
       message: 'Hola Ing. Catastral SISCAT, me comunico para consultar sobre estudio de tarifas CRA / avalúos / catastro.',
       color: 'emerald',
       icon: <Compass className="w-4 h-4 text-emerald-600" />,
@@ -31,7 +32,7 @@ export const WhatsAppWidget: React.FC<WhatsAppWidgetProps> = ({ config }) => {
     {
       role: 'Contador Público',
       subtitle: 'Cargue SUI, NIIF & Finanzas',
-      phone: config.phoneContabilidad,
+      phone: formatWhatsAppPhone(config.phoneContabilidad),
       message: 'Hola Contador SISCAT, deseo asesoría técnica para el cargue de información al SUI / contabilidad.',
       color: 'amber',
       icon: <FileSpreadsheet className="w-4 h-4 text-amber-600" />,
