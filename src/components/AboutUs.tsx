@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldCheck, Target, Award, Users, CheckCircle, ArrowRight } from 'lucide-react';
+import { ShieldCheck, Target, Award, Users, Compass, Eye, ArrowRight } from 'lucide-react';
 import { PartnerRole } from '../types';
 
 interface AboutUsProps {
@@ -26,46 +26,36 @@ export const AboutUs: React.FC<AboutUsProps> = ({ onOpenQuote, onOpenWhatsApp })
             </div>
 
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-6 leading-tight">
-              Más de 10 Años Transformando Empresas de Servicios Públicos y Municipios en Colombia
+              ¿Qué es SISCAT SAS?
             </h2>
 
-            <p className="text-slate-300 text-base leading-relaxed mb-6">
-              <strong>SISCAT</strong> es una firma de consultoría, asesoría y desarrollo tecnológico especializada en la gestión integral de empresas de servicios públicos (Agua Potable, Alcantarillado y Aseo), alcaldías municipales y organizaciones privadas.
+            <p className="text-slate-300 text-base leading-relaxed mb-8">
+              <strong>Siscat SAS</strong> es una empresa de ingeniería, orientada hacia el sector del Saneamiento Básico, cuyo principal objetivo es convertirse, dada la experiencia de sus profesionales especializados, en un aliado estratégico para los prestadores de los servicios domiciliarios de Agua Potable, Alcantarillado y Aseo.
             </p>
 
-            <p className="text-slate-400 text-sm leading-relaxed mb-8">
-              Nuestra mayor ventaja competitiva radica en la unión sinérgica de tres disciplinas clave representadas por nuestros <strong>tres socios fundadores</strong>: la <em>Ingeniería de Sistemas</em> para la innovación tecnológica y facturación, la <em>Ingeniería Catastral</em> para la gestión técnica, tarifaria y territorial, y la <em>Contaduría Pública</em> para el rigor financiero y normativo ante la SuperServicios.
-            </p>
-
-            {/* Checklist of commitments */}
-            <div className="space-y-3.5 mb-8">
-              <div className="flex items-start gap-3">
-                <div className="p-1 rounded-lg bg-emerald-500/20 text-emerald-400 shrink-0 mt-0.5">
-                  <CheckCircle className="w-4 h-4" />
+            {/* Misión y Visión */}
+            <div className="space-y-4 mb-8">
+              <div className="flex items-start gap-3.5 p-4 rounded-2xl bg-slate-800/60 border border-slate-700/80">
+                <div className="p-2 rounded-xl bg-blue-500/20 text-blue-400 shrink-0 mt-0.5">
+                  <Compass className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-white">Cumplimiento Estricto Normativo</p>
-                  <p className="text-xs text-slate-400">Alineados con resoluciones CRA 825, CRA 943, Ley 142 de 1994 y directrices SSPD.</p>
+                  <h3 className="text-sm font-bold text-white mb-1">Misión</h3>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    Proveer soluciones integrales e innovadoras de ingeniería para la gestión, optimización y mantenimiento de sistemas de acueducto y alcantarillado, a través de tecnología de vanguardia, ingeniería de precisión y análisis de datos, garantizando la continuidad, calidad y eficiencia en la prestación de los servicios públicos, con un firme compromiso hacia la sostenibilidad ambiental y el bienestar de las comunidades.
+                  </p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3">
-                <div className="p-1 rounded-lg bg-blue-500/20 text-blue-400 shrink-0 mt-0.5">
-                  <CheckCircle className="w-4 h-4" />
+              <div className="flex items-start gap-3.5 p-4 rounded-2xl bg-slate-800/60 border border-slate-700/80">
+                <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400 shrink-0 mt-0.5">
+                  <Eye className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-white">Software Propietario AQUARIUS</p>
-                  <p className="text-xs text-slate-400">Solución tecnológica probada para toma de lecturas PDA, facturación y recaudos.</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <div className="p-1 rounded-lg bg-amber-500/20 text-amber-400 shrink-0 mt-0.5">
-                  <CheckCircle className="w-4 h-4" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-white">Acompañamiento Personalizado por Socios Senior</p>
-                  <p className="text-xs text-slate-400">Atención directa sin intermediarios, con canales de comunicación abiertos por correo y WhatsApp.</p>
+                  <h3 className="text-sm font-bold text-white mb-1">Visión</h3>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    Para el año 2030, ser reconocidos como un aliado estratégico e indispensable para las empresas del sector de agua potable y saneamiento básico a nivel regional, destacándonos por la excelencia técnica, la incorporación de tecnologías sostenibles y un modelo de gestión enfocado en la resiliencia hídrica y el desarrollo sustentable.
+                  </p>
                 </div>
               </div>
             </div>

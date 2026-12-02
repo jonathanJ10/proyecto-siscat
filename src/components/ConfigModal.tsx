@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, Save, Settings, Mail, Phone, Key, CheckCircle, Info } from 'lucide-react';
 import { CompanyConfig } from '../types';
 
@@ -17,14 +17,32 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
 }) => {
   const [formData, setFormData] = useState<CompanyConfig>({ ...config });
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setFormData({ ...config });
+      setSavedSuccess(false);
+    } else if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    return () => {
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, [isOpen, config]);
 
   if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (savedSuccess) return;
     onSaveConfig(formData);
     setSavedSuccess(true);
-    setTimeout(() => {
+    closeTimerRef.current = setTimeout(() => {
       setSavedSuccess(false);
       onClose();
     }, 1200);

@@ -1,16 +1,14 @@
 import React, { useState } from 'react';
-import { Phone, Mail, Clock, MapPin, Menu, X, MessageSquare, Settings, ChevronDown, Laptop, Compass, FileSpreadsheet } from 'lucide-react';
-import { CompanyConfig, PartnerRole } from '../types';
+import { Clock, MapPin, Menu, X, MessageSquare, Settings, ChevronDown, Laptop, Compass, FileSpreadsheet } from 'lucide-react';
+import { PartnerRole } from '../types';
 
 interface HeaderProps {
-  config: CompanyConfig;
   onOpenQuote: (role?: PartnerRole) => void;
   onOpenConfig: () => void;
   onOpenWhatsApp: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
-  config,
   onOpenQuote,
   onOpenConfig,
   onOpenWhatsApp,
@@ -35,19 +33,6 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           <div className="flex items-center gap-4 ml-auto">
-            <a 
-              href={`mailto:${config.generalEmail}`} 
-              className="flex items-center gap-1.5 hover:text-blue-400 transition"
-            >
-              <Mail className="w-3.5 h-3.5 text-blue-400" />
-              <span>{config.generalEmail}</span>
-            </a>
-            <div className="hidden sm:flex items-center gap-2">
-              <Phone className="w-3.5 h-3.5 text-emerald-400" />
-              <a href="tel:3224278578" className="hover:text-emerald-400 transition">322 427 8578</a>
-              <span className="text-slate-600">|</span>
-              <a href="tel:3102009970" className="hover:text-emerald-400 transition">310 200 9970</a>
-            </div>
             <button
               onClick={onOpenConfig}
               title="Configuración de correos y WhatsApp de los socios"

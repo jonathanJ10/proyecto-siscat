@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { PartnerModules } from './components/PartnerModules';
@@ -8,7 +8,7 @@ import { Footer } from './components/Footer';
 import { QuotationModal } from './components/QuotationModal';
 import { WhatsAppWidget } from './components/WhatsAppWidget';
 import { ConfigModal } from './components/ConfigModal';
-import { LoginModal, checkAdminSession, clearAdminSession } from './components/LoginModal';
+import { LoginModal, clearAdminSession } from './components/LoginModal';
 import { PartnerRole, CompanyConfig } from './types';
 import { DEFAULT_CONFIG } from './data/partners';
 
@@ -58,15 +58,16 @@ export default function App() {
     window.open(`https://wa.me/${config.generalPhone}?text=${text}`, '_blank');
   };
 
-  // When gear icon is clicked: check if admin session is active
+  // Ensure no residual admin session stays open across reloads
+  useEffect(() => {
+    clearAdminSession();
+  }, []);
+
+  // Always require login credentials whenever the settings icon is clicked
   const handleOpenConfig = () => {
-    if (checkAdminSession()) {
-      // Session still valid, open config directly
-      setIsConfigOpen(true);
-    } else {
-      // No valid session, show login first
-      setIsLoginOpen(true);
-    }
+    clearAdminSession();
+    setIsConfigOpen(false);
+    setIsLoginOpen(true);
   };
 
   // When login succeeds, open config modal
@@ -75,11 +76,10 @@ export default function App() {
     setIsConfigOpen(true);
   };
 
-  // When config is closed, optionally clear session (keep active for convenience)
+  // When config is closed (with or without saving), immediately close admin session
   const handleCloseConfig = () => {
     setIsConfigOpen(false);
-    // Uncomment the next line if you want session to expire on modal close:
-    // clearAdminSession();
+    clearAdminSession();
   };
 
   return (
@@ -87,7 +87,6 @@ export default function App() {
       
       {/* Top Header */}
       <Header
-        config={config}
         onOpenQuote={handleOpenQuote}
         onOpenConfig={handleOpenConfig}
         onOpenWhatsApp={handleOpenWhatsApp}
