@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Save, Settings, Mail, Phone, Key, CheckCircle, Info, AlertCircle } from 'lucide-react';
 import { CompanyConfig } from '../types';
-import { formatWhatsAppPhone, isValidWeb3FormsKey } from '../lib/phone';
+import { formatWhatsAppPhone, isValidWeb3FormsKey, isValidWhatsAppPhone } from '../lib/phone';
 
 interface ConfigModalProps {
   isOpen: boolean;
@@ -62,9 +62,16 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
       web3FormsKey: (formData.web3FormsKey || '').trim(),
     };
 
-    if (!normalized.phoneSistemas || !normalized.phoneCatastral || !normalized.phoneContabilidad) {
-      setValidationError('Por favor ingresa números de WhatsApp válidos (solo dígitos, ej. 573197496819).');
-      return;
+    const phoneChecks = [
+      { label: 'Ingeniero de Sistemas', raw: formData.phoneSistemas },
+      { label: 'Ingeniero Catastral', raw: formData.phoneCatastral },
+      { label: 'Contador Público', raw: formData.phoneContabilidad },
+    ];
+    for (const item of phoneChecks) {
+      if (item.raw.trim() && !isValidWhatsAppPhone(item.raw)) {
+        setValidationError(`El número de WhatsApp de ${item.label} no es válido (ingresa mínimo 10 dígitos, ej. 3197496839 o 573197496839).`);
+        return;
+      }
     }
 
     setValidationError('');
@@ -144,7 +151,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
                   <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
                   <input
                     type="text"
-                    required
+                    placeholder="Ej. 573224278578 (opcional)"
                     value={formData.phoneSistemas}
                     onChange={e => setFormData({ ...formData, phoneSistemas: e.target.value })}
                     className="w-full pl-8 pr-3 py-2 bg-white border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-blue-500"
@@ -184,7 +191,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
                   <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
                   <input
                     type="text"
-                    required
+                    placeholder="Ej. 573102009970 (opcional)"
                     value={formData.phoneCatastral}
                     onChange={e => setFormData({ ...formData, phoneCatastral: e.target.value })}
                     className="w-full pl-8 pr-3 py-2 bg-white border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-emerald-500"
@@ -224,7 +231,7 @@ export const ConfigModal: React.FC<ConfigModalProps> = ({
                   <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
                   <input
                     type="text"
-                    required
+                    placeholder="Ej. 573224278578 (opcional)"
                     value={formData.phoneContabilidad}
                     onChange={e => setFormData({ ...formData, phoneContabilidad: e.target.value })}
                     className="w-full pl-8 pr-3 py-2 bg-white border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-amber-500"

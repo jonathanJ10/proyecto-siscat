@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { PartnerRole, CompanyConfig } from '../types';
 import { PARTNERS } from '../data/partners';
-import { formatWhatsAppPhone } from '../lib/phone';
+import { buildWhatsAppUrl, getPartnerWhatsAppPhone } from '../lib/phone';
 
 interface PartnerModulesProps {
   activeRole: PartnerRole;
@@ -30,15 +30,8 @@ export const PartnerModules: React.FC<PartnerModulesProps> = ({
     }
   };
 
-  const getPartnerPhone = (id: PartnerRole) => {
-    const raw =
-      id === 'sistemas'
-        ? config.phoneSistemas
-        : id === 'catastral'
-          ? config.phoneCatastral
-          : config.phoneContabilidad;
-    return formatWhatsAppPhone(raw);
-  };
+  const activePhone = getPartnerWhatsAppPhone(currentPartner.id, config);
+  const activeWhatsAppUrl = buildWhatsAppUrl(activePhone, currentPartner.whatsappMessage);
 
   return (
     <section id="modulos-profesionales" className="py-20 bg-slate-50 relative">
@@ -139,15 +132,17 @@ export const PartnerModules: React.FC<PartnerModulesProps> = ({
                 <ArrowRight className="w-4 h-4" />
               </button>
 
-              <a
-                href={`https://wa.me/${getPartnerPhone(currentPartner.id)}?text=${encodeURIComponent(currentPartner.whatsappMessage)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-5 py-3.5 rounded-xl font-bold text-white bg-white/15 hover:bg-white/25 border border-white/30 backdrop-blur-md transition text-sm flex items-center justify-center gap-2"
-              >
-                <MessageSquare className="w-4 h-4 text-emerald-300" />
-                <span>WhatsApp</span>
-              </a>
+              {activeWhatsAppUrl && (
+                <a
+                  href={activeWhatsAppUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-5 py-3.5 rounded-xl font-bold text-white bg-white/15 hover:bg-white/25 border border-white/30 backdrop-blur-md transition text-sm flex items-center justify-center gap-2"
+                >
+                  <MessageSquare className="w-4 h-4 text-emerald-300" />
+                  <span>WhatsApp</span>
+                </a>
+              )}
             </div>
           </div>
 
@@ -159,7 +154,12 @@ export const PartnerModules: React.FC<PartnerModulesProps> = ({
             </div>
             <div className="flex items-center gap-2">
               <Phone className="w-4 h-4 text-emerald-600" />
-              <span>Línea directa de atención: <strong className="text-slate-900 font-semibold">+{getPartnerPhone(currentPartner.id)}</strong></span>
+              <span>
+                Línea directa de atención:{' '}
+                <strong className="text-slate-900 font-semibold">
+                  {activePhone ? `+${activePhone}` : 'Sin WhatsApp configurado'}
+                </strong>
+              </span>
             </div>
           </div>
 

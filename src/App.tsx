@@ -11,7 +11,7 @@ import { ConfigModal } from './components/ConfigModal';
 import { LoginModal, clearAdminSession } from './components/LoginModal';
 import { PartnerRole, CompanyConfig } from './types';
 import { DEFAULT_CONFIG } from './data/partners';
-import { formatWhatsAppPhone } from './lib/phone';
+import { buildWhatsAppUrl, getPartnerWhatsAppPhone } from './lib/phone';
 
 export default function App() {
   const [activeRole, setActiveRole] = useState<PartnerRole>('sistemas');
@@ -54,16 +54,18 @@ export default function App() {
     }
   };
 
-  const handleOpenWhatsApp = () => {
-    const activePhone =
-      activeRole === 'sistemas'
-        ? config.phoneSistemas
-        : activeRole === 'catastral'
-          ? config.phoneCatastral
-          : config.phoneContabilidad;
-    const targetPhone = formatWhatsAppPhone(activePhone || config.generalPhone);
-    const text = encodeURIComponent('Hola SISCAT, deseo comunicarme con un especialista para consultar servicios de consultoría e ingeniería.');
-    window.open(`https://wa.me/${targetPhone}?text=${text}`, '_blank');
+  const handleOpenWhatsApp = (role?: PartnerRole) => {
+    const targetRole = role || activeRole;
+    const targetPhone = getPartnerWhatsAppPhone(targetRole, config, true);
+    const url = buildWhatsAppUrl(
+      targetPhone,
+      'Hola SISCAT, deseo comunicarme con un especialista para consultar servicios de consultoría e ingeniería.'
+    );
+    if (url) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } else {
+      handleOpenQuote(targetRole);
+    }
   };
 
   // Ensure no residual admin session stays open across reloads

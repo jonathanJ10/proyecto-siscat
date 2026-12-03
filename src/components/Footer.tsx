@@ -1,6 +1,7 @@
 import React from 'react';
 import { Mail, Phone, MapPin, Clock, Shield, ArrowUp, Settings, Laptop, Compass, FileSpreadsheet } from 'lucide-react';
 import { CompanyConfig, PartnerRole } from '../types';
+import { buildWhatsAppUrl, getPartnerWhatsAppPhone } from '../lib/phone';
 
 interface FooterProps {
   config: CompanyConfig;
@@ -172,9 +173,27 @@ export const Footer: React.FC<FooterProps> = ({ config, onOpenQuote, onOpenConfi
               </li>
               <li className="flex items-start gap-2">
                 <Phone className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                <div>
-                  <a href="tel:3224278578" className="hover:text-white block">322 427 8578</a>
-                  <a href="tel:3102009970" className="hover:text-white block">310 200 9970</a>
+                <div className="space-y-1">
+                  {([
+                    { id: 'sistemas' as PartnerRole, label: 'Sistemas' },
+                    { id: 'catastral' as PartnerRole, label: 'Catastral' },
+                    { id: 'contabilidad' as PartnerRole, label: 'Contabilidad' },
+                  ]).map((item) => {
+                    const phone = getPartnerWhatsAppPhone(item.id, config);
+                    if (!phone) return null;
+                    const url = buildWhatsAppUrl(phone, `Hola ${item.label} SISCAT, me contacto desde el portal web.`);
+                    return (
+                      <a
+                        key={item.id}
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:text-white block"
+                      >
+                        {item.label}: +{phone}
+                      </a>
+                    );
+                  })}
                 </div>
               </li>
               <li className="flex items-center gap-2 text-slate-500">

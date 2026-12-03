@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { MessageSquare, X, Laptop, Compass, FileSpreadsheet, PhoneCall, ChevronRight } from 'lucide-react';
-import { CompanyConfig } from '../types';
-import { formatWhatsAppPhone } from '../lib/phone';
+import { CompanyConfig, PartnerRole } from '../types';
+import { buildWhatsAppUrl, getPartnerWhatsAppPhone } from '../lib/phone';
 
 interface WhatsAppWidgetProps {
   config: CompanyConfig;
@@ -10,35 +10,45 @@ interface WhatsAppWidgetProps {
 export const WhatsAppWidget: React.FC<WhatsAppWidgetProps> = ({ config }) => {
   const [isOpen, setIsOpen] = useState(false);
 
-  const channels = [
+  const channels: Array<{
+    id: PartnerRole;
+    role: string;
+    subtitle: string;
+    phone: string;
+    url: string;
+    icon: React.ReactNode;
+  }> = ([
     {
+      id: 'sistemas' as PartnerRole,
       role: 'Ingeniero de Sistemas',
       subtitle: 'Software AQUARIUS, PDA & TI',
-      phone: formatWhatsAppPhone(config.phoneSistemas),
       message: 'Hola Ing. de Sistemas SISCAT, deseo consultar y cotizar soluciones de software/tecnología.',
-      color: 'blue',
       icon: <Laptop className="w-4 h-4 text-blue-600" />,
-      badge: 'Software & TI',
     },
     {
+      id: 'catastral' as PartnerRole,
       role: 'Ingeniero Catastral',
       subtitle: 'Tarifas CRA, Avalúos & Redes',
-      phone: formatWhatsAppPhone(config.phoneCatastral),
       message: 'Hola Ing. Catastral SISCAT, me comunico para consultar sobre estudio de tarifas CRA / avalúos / catastro.',
-      color: 'emerald',
       icon: <Compass className="w-4 h-4 text-emerald-600" />,
-      badge: 'CRA & Avalúos',
     },
     {
+      id: 'contabilidad' as PartnerRole,
       role: 'Contador Público',
       subtitle: 'Cargue SUI, NIIF & Finanzas',
-      phone: formatWhatsAppPhone(config.phoneContabilidad),
       message: 'Hola Contador SISCAT, deseo asesoría técnica para el cargue de información al SUI / contabilidad.',
-      color: 'amber',
       icon: <FileSpreadsheet className="w-4 h-4 text-amber-600" />,
-      badge: 'SUI & Contable',
     },
-  ];
+  ]).map((item) => {
+    const phone = getPartnerWhatsAppPhone(item.id, config);
+    return {
+      ...item,
+      phone,
+      url: buildWhatsAppUrl(phone, item.message),
+    };
+  });
+
+  const activeCount = channels.filter((c) => Boolean(c.url)).length;
 
   return (
     <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
@@ -78,33 +88,57 @@ export const WhatsAppWidget: React.FC<WhatsAppWidgetProps> = ({ config }) => {
 
           {/* Channels list */}
           <div className="p-3 space-y-2">
-            {channels.map((chan, idx) => (
-              <a
-                key={idx}
-                href={`https://wa.me/${chan.phone}?text=${encodeURIComponent(chan.message)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setIsOpen(false)}
-                className="flex items-center justify-between p-3 rounded-2xl border border-slate-100 hover:border-emerald-300 hover:bg-emerald-50/50 transition group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-xl bg-slate-100 group-hover:bg-emerald-100 transition">
-                    {chan.icon}
-                  </div>
-                  <div className="text-left">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-slate-900 group-hover:text-emerald-800 transition">
-                        {chan.role}
+            {channels.map((chan) =>
+              chan.url ? (
+                <a
+                  key={chan.id}
+                  href={chan.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setIsOpen(false)}
+                  className="flex items-center justify-between p-3 rounded-2xl border border-slate-100 hover:border-emerald-300 hover:bg-emerald-50/50 transition group"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-xl bg-slate-100 group-hover:bg-emerald-100 transition">
+                      {chan.icon}
+                    </div>
+                    <div className="text-left">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-slate-900 group-hover:text-emerald-800 transition">
+                          {chan.role}
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-slate-500 block">
+                        {chan.subtitle}
+                      </span>
+                      <span className="text-[10px] font-semibold text-emerald-700 block">
+                        +{chan.phone}
                       </span>
                     </div>
-                    <span className="text-[11px] text-slate-500 block">
-                      {chan.subtitle}
-                    </span>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition" />
+                </a>
+              ) : (
+                <div
+                  key={chan.id}
+                  className="flex items-center justify-between p-3 rounded-2xl border border-slate-100 bg-slate-50/70 opacity-60"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-xl bg-slate-100">
+                      {chan.icon}
+                    </div>
+                    <div className="text-left">
+                      <span className="text-xs font-bold text-slate-700 block">
+                        {chan.role}
+                      </span>
+                      <span className="text-[11px] text-slate-400 block">
+                        Sin número de WhatsApp configurado
+                      </span>
+                    </div>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition" />
-              </a>
-            ))}
+              )
+            )}
           </div>
 
           {/* Footer note */}
@@ -126,7 +160,7 @@ export const WhatsAppWidget: React.FC<WhatsAppWidgetProps> = ({ config }) => {
         <span className="absolute -top-1 -right-1 flex h-4 w-4">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
           <span className="relative inline-flex rounded-full h-4 w-4 bg-emerald-400 text-[9px] font-bold text-emerald-950 items-center justify-center">
-            3
+            {activeCount}
           </span>
         </span>
         
